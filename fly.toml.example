@@ -1,5 +1,5 @@
 app = "replace-with-fly-app-name"
-primary_region = "bom"
+primary_region = "sin"
 
 [env]
   SQLITE_STORAGE_PATH = "/data"
@@ -19,3 +19,7 @@ primary_region = "bom"
   path = "/up"
   interval = "15s"
   timeout = "3s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -91,18 +91,17 @@ The measurements represent a single short local run. Poll phase affects the low-
 
 ## Deploy with the Fly CLI
 
-The Fly configuration uses one always-on Machine with a persistent volume for both SQLite databases. The image prepares the databases after the volume mounts and runs Solid Queue alongside Puma. [Fly.io’s SQLite guide](https://fly.io/docs/rails/advanced-guides/sqlite3/)
+The Fly configuration uses one always-on Machine in Singapore (`sin`) with a persistent volume for both SQLite databases. The image prepares the databases after the volume mounts and runs Solid Queue alongside Puma. [Fly.io’s SQLite guide](https://fly.io/docs/rails/advanced-guides/sqlite3/)
 
-For a new app, install [flyctl](https://fly.io/docs/flyctl/install/) and run the commands below. Set `patrol_app` to a unique Fly app name. If you choose a region other than Mumbai (`bom`), update `primary_region` in `fly.toml` and the volume command to match.
+The checked-in `fly.toml` targets the Guard Patrol demo. For a separate Fly app, install [flyctl](https://fly.io/docs/flyctl/install/), set `patrol_app` to a unique name, and use the example config below. For another region, change both the template’s `primary_region` and the volume command.
 
 ```sh
 fly auth login
 patrol_app=your-unique-guard-patrol-app
 fly apps create "$patrol_app"
-cp fly.toml.example fly.toml
-fly volumes create patrol_data --app "$patrol_app" --region bom --size 1
+fly volumes create patrol_data --app "$patrol_app" --region sin --size 1
 fly secrets set "SECRET_KEY_BASE=$(openssl rand -hex 64)" --app "$patrol_app"
-fly deploy --app "$patrol_app" --ha=false --remote-only
+fly deploy --config fly.toml.example --app "$patrol_app" --ha=false --remote-only
 ```
 
 For later releases, rerun `fly deploy` with the same app and config. Check `/up` and confirm that the supervisor map receives new positions over HTTPS.
