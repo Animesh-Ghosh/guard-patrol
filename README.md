@@ -1,5 +1,7 @@
 # Guard Patrol
 
+[Open the live demo](https://guard-patrol-animesh.fly.dev/)
+
 Guard Patrol is a Rails 8 supervisor dashboard for security patrols. The full product would compare a guard’s recorded positions with their assigned beat, surface each deviation with its time and location, and let a supervisor review the evidence before deciding whether follow-up or disciplinary action is warranted.
 
 The idea came from an attendee at Animesh Ghosh’s December 17 Proof AMA, [Product engineering at an early-stage startup: how I decide what to build first](https://proof.zeromaintenanceengineer.in/ama/animesh-dec18).
