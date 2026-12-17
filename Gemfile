@@ -41,3 +41,6 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
+
+# SQLite-backed recurring patrol simulation
+gem "solid_queue", "~> 1.7"
