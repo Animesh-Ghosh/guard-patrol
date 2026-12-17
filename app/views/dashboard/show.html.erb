@@ -1,0 +1,51 @@
+<% content_for :title, "Patrol / Cubbon Park" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+  <%= stylesheet_link_tag "leaflet", "data-turbo-track": "reload" %>
+<% end %>
+
+<main id="patrol-dashboard" class="dashboard"
+      data-controller="patrol"
+      data-patrol-stream-url-value="<%= position_stream_path %>"
+      data-patrol-snapshot-value="<%= @snapshot.to_json %>"
+      data-action="turbo:before-cache@document->patrol#close patrol:position->patrol#receivePosition">
+  <header class="masthead">
+    <a class="brand" href="<%= root_path %>">Patrol<span> / </span>Supervisor</a>
+    <span class="connection" data-patrol-target="status" data-state="connecting" role="status">Connecting</span>
+  </header>
+
+  <section class="heading">
+    <p class="location">Bengaluru <span aria-hidden="true">/</span> Simulated patrols</p>
+    <h1>Cubbon Park</h1>
+  </section>
+
+  <div class="workspace">
+    <section class="map-panel" aria-label="Patrol map">
+      <div class="map" data-patrol-target="map"></div>
+      <button class="map-reset" type="button" data-action="patrol#showAll">Show all beats</button>
+    </section>
+
+    <section class="roster" aria-labelledby="roster-heading">
+      <div class="roster-heading">
+        <h2>Guards on patrol</h2>
+        <p>Recorded trails · Last 15 minutes</p>
+      </div>
+      <% @guards.each do |guard| %>
+        <button type="button" class="guard"
+                data-patrol-target="guard" data-guard-id="<%= guard.id %>"
+                data-color="<%= guard.color %>" style="--beat-color: <%= guard.color %>"
+                data-action="patrol#focusGuard" aria-pressed="false">
+          <span class="guard-dot" aria-hidden="true"></span>
+          <span class="guard-details">
+            <strong><%= guard.name %></strong>
+            <span><%= guard.beat_name %></span>
+          </span>
+          <span class="guard-status" data-guard-status>Waiting for position</span>
+        </button>
+      <% end %>
+      <% if @guards.empty? %>
+        <p class="empty">No simulated guards have been seeded.</p>
+      <% end %>
+    </section>
+  </div>
+</main>
