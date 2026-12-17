@@ -1,24 +1,78 @@
 # Guard Patrol
 
-A public Rails 8 supervisor demo showing three simulated security patrols in Bengaluru’s Cubbon Park. Leaflet draws the latest position and 15 minutes of recorded trail on OpenStreetMap. Solid Queue records a point per guard every five seconds. Turbo Streams updates the map over one server-sent event connection per dashboard.
+Guard Patrol is a Rails 8 supervisor dashboard for security patrols. The full product would compare a guard’s recorded positions with their assigned beat, surface each deviation with its time and location, and let a supervisor review the evidence before deciding whether follow-up or disciplinary action is warranted.
 
-## Run locally
+The idea came from an attendee at Animesh Ghosh’s December 17 Proof AMA, [Product engineering at an early-stage startup: how I decide what to build first](https://proof.zeromaintenanceengineer.in/ama/animesh-dec18).
 
-Use Ruby 4.0.6 and Bundler 4.0.23.
+The current demo follows three simulated guards in Bengaluru’s Cubbon Park. Solid Queue records a position every five seconds, SQLite stores their history, and Turbo Streams over server-sent events update the OpenStreetMap view. It shows the latest position, a 15-minute trail, and last-seen times for stale guards. Live guard onboarding, comparison against planned beats, and supervisor review are future work.
+
+## Dashboard screenshots
+
+### Desktop
+
+![Desktop supervisor dashboard with three simulated guards, labeled map markers, and a patrol roster](docs/screenshots/desktop.png)
+
+### Mobile
+
+<img src="docs/screenshots/mobile.png" width="390" alt="Mobile supervisor dashboard showing the patrol map, reporting count, and guard roster shortcut">
+
+## Install and run locally
+
+### 1. Install Ruby
+
+Use Ruby **4.0.6**, as pinned in [.ruby-version](.ruby-version). The commands below use [Mise](https://mise.jdx.dev/getting-started.html). If you already use a Ruby version manager, activate Ruby 4.0.6 and run the commands after `--` directly.
+
+**macOS** requires [Homebrew](https://brew.sh/). If the Xcode Command Line Tools are missing, run `xcode-select --install` and finish the installer before running the following.
 
 ```sh
-bin/setup --skip-server
-SOLID_QUEUE_IN_PUMA=1 bin/dev -b 127.0.0.1
+brew install git mise openssl@3 libyaml gmp rust sqlite
+mise install ruby@4.0.6
+mise exec ruby@4.0.6 -- ruby --version
 ```
 
-Open [the local dashboard](http://127.0.0.1:3000/). Rails import maps load the bundled JavaScript and Leaflet assets. The OpenStreetMap tiles load from the internet.
-
-To run the scheduler in a separate terminal, start `bin/jobs` and run `bin/dev` without `SOLID_QUEUE_IN_PUMA`. Guard positions and queue state are stored in separate SQLite files under `storage/`.
+**Ubuntu 22.04+ or Windows with WSL Ubuntu**
 
 ```sh
-bin/rails test
-bundle exec ruby script/transport_benchmark.rb
+sudo apt update
+sudo apt install -y build-essential rustc libssl-dev libyaml-dev zlib1g-dev libgmp-dev libsqlite3-dev git curl
+curl -fsSL https://mise.run | sh
+"$HOME/.local/bin/mise" install ruby@4.0.6
+export PATH="$HOME/.local/bin:$PATH"
+mise exec ruby@4.0.6 -- ruby --version
 ```
+
+See the [Rails installation guide](https://guides.rubyonrails.org/v8.1/install_ruby_on_rails.html) for setting up WSL.
+
+### 2. Clone the repo and install Rails
+
+```sh
+git clone https://github.com/Animesh-Ghosh/guard-patrol.git
+cd guard-patrol
+mise exec ruby@4.0.6 -- gem install bundler -v 4.0.23 --no-document
+mise exec ruby@4.0.6 -- bin/setup --skip-server
+mise exec ruby@4.0.6 -- bin/rails --version
+```
+
+Setup installs the locked Rails version and the other gems, prepares both SQLite databases, and seeds three simulated patrols. Use the repository’s `bin/rails` for Rails commands. Import maps and vendored Leaflet assets handle JavaScript with no Node, Yarn, or Redis dependency.
+
+### 3. Start the dashboard and scheduler
+
+```sh
+mise exec ruby@4.0.6 -- env SOLID_QUEUE_IN_PUMA=1 bin/dev -b 127.0.0.1
+```
+
+Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/). Look for **Feed connected**, three guards in the roster, and markers moving every five seconds. Your browser needs internet access to load OpenStreetMap tiles.
+
+For a separate worker, run `mise exec ruby@4.0.6 -- bin/jobs` in another terminal and start `bin/dev` without `SOLID_QUEUE_IN_PUMA`. Use one scheduler setup at a time. The local SQLite files are in `storage/`.
+
+### 4. Check your changes
+
+```sh
+mise exec ruby@4.0.6 -- bin/rails test
+mise exec ruby@4.0.6 -- bin/rails zeitwerk:check
+```
+
+For dashboard changes, verify that selecting a guard focuses their map trail, **Fit all guards** resets the view, and the map and roster work at phone widths. To reproduce the transport benchmark, run `mise exec ruby@4.0.6 -- bundle exec ruby script/transport_benchmark.rb`.
 
 ## SSE versus Action Cable
 
@@ -35,6 +89,24 @@ The loopback benchmark inserted ten batches of three points into a fresh SQLite 
 
 The measurements represent a single short local run. Poll phase affects the low-viewer results. Polling dominated delivery time. At 50 viewers, Action Cable used 24 fewer threads. The SSE dashboard reserves four Puma threads for ordinary requests and resumes from the last applied position ID after reconnecting.
 
-## Fly.io preparation
+## Deploy with the Fly CLI
 
-`fly.toml.example` describes one always-on Machine with a persistent volume for both SQLite databases. The image prepares the databases after the volume mounts and starts Solid Queue alongside Puma. Provisioning and deployment are pending local review.
+The Fly configuration uses one always-on Machine with a persistent volume for both SQLite databases. The image prepares the databases after the volume mounts and runs Solid Queue alongside Puma. [Fly.io’s SQLite guide](https://fly.io/docs/rails/advanced-guides/sqlite3/)
+
+For a new app, install [flyctl](https://fly.io/docs/flyctl/install/) and run the commands below. Set `patrol_app` to a unique Fly app name. If you choose a region other than Mumbai (`bom`), update `primary_region` in `fly.toml` and the volume command to match.
+
+```sh
+fly auth login
+patrol_app=your-unique-guard-patrol-app
+fly apps create "$patrol_app"
+cp fly.toml.example fly.toml
+fly volumes create patrol_data --app "$patrol_app" --region bom --size 1
+fly secrets set "SECRET_KEY_BASE=$(openssl rand -hex 64)" --app "$patrol_app"
+fly deploy --app "$patrol_app" --ha=false --remote-only
+```
+
+For later releases, rerun `fly deploy` with the same app and config. Check `/up` and confirm that the supervisor map receives new positions over HTTPS.
+
+## License
+
+Guard Patrol is available under the [GNU Affero General Public License v3.0](LICENSE). Vendored Leaflet keeps its [BSD license](vendor/javascript/leaflet-LICENSE.txt). Map tiles are provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
