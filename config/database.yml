@@ -6,11 +6,11 @@ default: &default
 development:
   primary:
     <<: *default
-    database: storage/development.sqlite3
+    database: <%= File.join(ENV.fetch("SQLITE_STORAGE_PATH", "storage"), "development.sqlite3") %>
   queue:
     <<: *default
     migrations_paths: db/queue_migrate
-    database: storage/development_queue.sqlite3
+    database: <%= File.join(ENV.fetch("SQLITE_STORAGE_PATH", "storage"), "development_queue.sqlite3") %>
 
 test:
   <<: *default
