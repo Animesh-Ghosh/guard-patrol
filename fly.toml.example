@@ -1,0 +1,21 @@
+app = "replace-with-fly-app-name"
+primary_region = "bom"
+
+[env]
+  SQLITE_STORAGE_PATH = "/data"
+  SOLID_QUEUE_IN_PUMA = "1"
+
+[[mounts]]
+  source = "patrol_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+
+[[http_service.checks]]
+  method = "GET"
+  path = "/up"
+  interval = "15s"
+  timeout = "3s"

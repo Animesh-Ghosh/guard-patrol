@@ -1,8 +1,14 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+if [[ "$(id -u)" == 0 ]]; then
+  storage_path="${SQLITE_STORAGE_PATH:-storage}"
+  mkdir -p "$storage_path"
+  chown rails:rails "$storage_path"
+  exec gosu rails "$0" "$@"
+fi
+
+if [[ "$1" == "./bin/rails" && "$2" == "server" ]]; then
   ./bin/rails db:prepare
 fi
 
-exec "${@}"
+exec "$@"
